@@ -71,6 +71,48 @@ window.matchMedia('(min-width: 1201px)').addEventListener('change', (event) => {
 
 if (year) year.textContent = String(new Date().getFullYear());
 
+// Mark the navigation link for the section currently in view (styled via a[aria-current]).
+const navLinks = [...document.querySelectorAll('.desktop-nav a[href^="#"], .mobile-menu a[href^="#"]')];
+const trackedSections = [...new Set(navLinks.map((link) => link.getAttribute('href')))]
+  .map((hash) => document.querySelector(hash))
+  .filter(Boolean);
+
+const setCurrentSection = (id) => {
+  navLinks.forEach((link) => {
+    if (link.getAttribute('href') === `#${id}`) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+};
+
+if ('IntersectionObserver' in window && trackedSections.length) {
+  const visible = new Map();
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) visible.set(entry.target.id, entry.boundingClientRect.top);
+      else visible.delete(entry.target.id);
+    });
+    // The topmost visible tracked section wins; clear the marker above the first one.
+    const [current] = [...visible.entries()].sort((a, b) => a[1] - b[1]);
+    setCurrentSection(current?.[0]);
+  }, { rootMargin: '-40% 0px -55% 0px' });
+  trackedSections.forEach((section) => observer.observe(section));
+}
+
+// Prevent duplicate enquiries from repeated clicks while the form is submitting.
+const enquiryForm = document.querySelector('.contact-form');
+const enquirySubmit = enquiryForm?.querySelector('button[type="submit"]');
+enquiryForm?.addEventListener('submit', () => {
+  if (!enquirySubmit) return;
+  enquirySubmit.disabled = true;
+  enquirySubmit.setAttribute('aria-busy', 'true');
+});
+// Re-enable if the visitor returns via the back button (page restored from bfcache).
+window.addEventListener('pageshow', () => {
+  if (!enquirySubmit) return;
+  enquirySubmit.disabled = false;
+  enquirySubmit.removeAttribute('aria-busy');
+});
+
 // The build renders only notices that are active on the build date.
 // This hides any that expire before the next rebuild, for pages already open or cached.
 // data-expires is the last day a notice is shown, in Africa/Johannesburg time.

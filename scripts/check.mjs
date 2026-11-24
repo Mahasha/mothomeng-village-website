@@ -1,11 +1,13 @@
 // Checks the built site in dist/. Run through `npm run build`, which builds first.
+import { createHash } from 'node:crypto';
 import { access, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const fail = (message) => { throw new Error(message); };
 
 export const runChecks = async (dir = 'dist') => {
-  const required = ['index.html','404.html','thank-you.html','robots.txt','sitemap.xml','site.webmanifest','assets/styles.css','assets/site.js','assets/og-mothomeng.jpg','assets/favicon-32.png','assets/apple-touch-icon.png','assets/icon-192.png','assets/icon-512.png','assets/chief-mapolokwane-aubrey-mahasha.jpeg'];
+  const required = ['index.html','404.html','thank-you.html','robots.txt','sitemap.xml','site.webmanifest','assets/styles.css','assets/noscript.css','assets/site.js','assets/og-mothomeng.jpg','assets/favicon-32.png','assets/apple-touch-icon.png','assets/icon-192.png','assets/icon-512.png','assets/chief-mapolokwane-aubrey-mahasha.jpeg'];
   const missing = [];
   for (const file of required) { try { await access(join(dir, file)); } catch { missing.push(file); } }
   if (missing.length) fail(`Missing required files in ${dir}/:\n- ${missing.join('\n- ')}`);
@@ -35,10 +37,36 @@ export const runChecks = async (dir = 'dist') => {
     fail('The official village email address is missing or the former address is still present.');
   }
 
+  // Every root-relative file referenced from any page must exist in the build.
+  const pages = ['index.html', '404.html', 'thank-you.html'];
+  const brokenRefs = [];
+  const inlineScripts = [];
+  for (const page of pages) {
+    const pageHtml = page === 'index.html' ? html : await readFile(join(dir, page), 'utf8');
+    for (const [, ref] of pageHtml.matchAll(/(?:href|src)="(\/[^"#?]+\.[a-z0-9]+)(?:[?#][^"]*)?"/gi)) {
+      try { await access(join(dir, ref)); } catch { brokenRefs.push(`${page}: ${ref}`); }
+    }
+    for (const [, body] of pageHtml.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
+      inlineScripts.push({ page, hash: `sha256-${createHash('sha256').update(body).digest('base64')}` });
+    }
+  }
+  if (brokenRefs.length) fail(`Referenced files not found in ${dir}/:\n- ${[...new Set(brokenRefs)].join('\n- ')}`);
+
+  // Inline scripts (such as the JSON-LD block) are only allowed by their hash in the
+  // Content-Security-Policy, so editing one without updating netlify.toml breaks it.
+  let netlifyConfig = '';
+  try { netlifyConfig = await readFile('netlify.toml', 'utf8'); } catch { /* not running from the project root */ }
+  if (netlifyConfig) {
+    const unlisted = inlineScripts.filter(({ hash }) => !netlifyConfig.includes(`'${hash}'`));
+    if (unlisted.length) {
+      fail(`Inline script hashes missing from the Content-Security-Policy in netlify.toml:\n- ${unlisted.map(({ page, hash }) => `${page}: '${hash}'`).join('\n- ')}`);
+    }
+  }
+
   console.log(`Verified ${hashLinks.length} in-page links against ${ids.size} section and page targets.`);
   console.log('Site check passed.');
 };
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   runChecks(process.argv[2]).catch((error) => { console.error(error.message); process.exit(1); });
 }

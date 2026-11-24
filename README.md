@@ -10,11 +10,13 @@ Requirements: Node.js 20 or newer.
 npm run dev
 ```
 
-Open `http://localhost:4173`. Run the project checks with:
+Open `http://localhost:4173`. Build and run the project checks with:
 
 ```bash
 npm run build
 ```
+
+`npm run check` re-runs the checks against the existing `dist/` without rebuilding, and `npm run preview` serves `dist/` without rebuilding.
 
 There are no packages to install. The build copies the static files into `dist/` and renders the community notices from `data/notices.json` into `dist/index.html`. `npm run dev` builds first, then serves `dist/`.
 
@@ -59,7 +61,10 @@ The canonical, Open Graph, sitemap and robots URLs are already set to `https://m
 - `index.html` — all public page content and metadata (except notices)
 - `data/notices.json` — community notices
 - `assets/styles.css` — responsive visual system
-- `assets/site.js` — accessible menu, header and in-browser notice expiry
+- `assets/site.js` — accessible menu, header, current-section nav highlight, form double-submit guard and in-browser notice expiry
+- `assets/noscript.css` — keeps the navigation visible on smaller screens when JavaScript is unavailable
+
+The build replaces the `?v=` query on local CSS and JS links with a content hash, so there is no version string to bump by hand. `scripts/check.mjs` also fails the build if a page references a missing local file, or if an inline script (such as the JSON-LD block) no longer matches a hash in the `netlify.toml` Content-Security-Policy.
 - `assets/og-mothomeng.jpg` — social sharing card
 - `assets/chief-mapolokwane-aubrey-mahasha.jpeg` — approved portrait of the current Headman
 - `netlify.toml` — build, caching and security headers

@@ -1,0 +1,9 @@
+/* Loaded only inside <noscript>, after styles.css. Below the desktop breakpoint the
+   menu button needs JavaScript, so show the primary links as a wrapping row and let
+   the header sit in normal flow so its variable height never overlaps the hero. */
+@media (max-width: 1200px) {
+  .site-header { position: relative; flex-wrap: wrap; row-gap: 0; }
+  .desktop-nav { display: flex; flex: 1 0 100%; flex-wrap: wrap; column-gap: 16px; row-gap: 0; }
+  .hero .bead-rule { top: 0; }
+  .hero-inner { padding-top: 56px; }
+}

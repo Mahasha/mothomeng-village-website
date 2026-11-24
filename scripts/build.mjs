@@ -9,7 +9,9 @@
 // If data/notices.json is invalid the build fails and Netlify keeps the last
 // good deploy live.
 
+import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 import { runChecks } from './check.mjs';
 
 const OUT = 'dist';
@@ -26,8 +28,14 @@ const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 // Today's date in the village's time zone, as YYYY-MM-DD.
 // BUILD_DATE overrides it so the expiry rules can be tested for any date.
-const today = () => process.env.BUILD_DATE
-  ?? new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date());
+const today = () => {
+  const override = process.env.BUILD_DATE;
+  if (override === undefined || override === '') {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date());
+  }
+  if (!isRealDate(override)) throw new Error(`BUILD_DATE must be a real date written as YYYY-MM-DD (got "${override}").`);
+  return override;
+};
 
 const addDays = (isoDate, days) => {
   const date = new Date(`${isoDate}T00:00:00Z`);
@@ -35,8 +43,12 @@ const addDays = (isoDate, days) => {
   return date.toISOString().slice(0, 10);
 };
 
-const isRealDate = (value) => ISO_DATE.test(value)
-  && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+const isRealDate = (value) => {
+  if (typeof value !== 'string' || !ISO_DATE.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  // Out-of-range values such as 2026-13-40 produce an invalid Date; toISOString() would throw.
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
 
 const formatDate = (isoDate) => new Intl.DateTimeFormat('en-ZA', {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
@@ -112,6 +124,22 @@ export const renderIndex = (html, active) => {
   return out;
 };
 
+// Replaces the ?v= query on local CSS/JS references with a short content hash, so
+// browsers fetch a fresh copy whenever a file changes and reuse it otherwise.
+const ASSET_REF = /((?:href|src)=")(\/assets\/[\w.-]+\.(?:css|js))(?:\?v=[^"]*)?"/g;
+
+export const fingerprint = async (html, dir = OUT) => {
+  const hashes = new Map();
+  for (const [, , path] of html.matchAll(ASSET_REF)) {
+    if (hashes.has(path)) continue;
+    const content = await readFile(`${dir}${path}`);
+    hashes.set(path, createHash('sha256').update(content).digest('hex').slice(0, 10));
+  }
+  return html.replace(ASSET_REF, (match, attr, path) => `${attr}${path}?v=${hashes.get(path)}"`);
+};
+
+const HTML_PAGES = PUBLISH.filter((entry) => entry.endsWith('.html'));
+
 const main = async () => {
   const data = JSON.parse(await readFile('data/notices.json', 'utf8'));
   const errors = validateNotices(data);
@@ -130,10 +158,16 @@ const main = async () => {
   const html = await readFile('index.html', 'utf8');
   await writeFile(`${OUT}/index.html`, renderIndex(html, active));
 
+  for (const page of HTML_PAGES) {
+    const path = `${OUT}/${page}`;
+    await writeFile(path, await fingerprint(await readFile(path, 'utf8')));
+  }
+
   console.log(`Build date ${date} (${TIME_ZONE}): ${active.length} of ${data.notices.length} notice(s) active${active.length ? `: ${active.map((n) => n.id).join(', ')}` : ''}.`);
   await runChecks(OUT);
 };
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// pathToFileURL handles paths with spaces or other characters that need URL encoding.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((error) => { console.error(error.message); process.exit(1); });
 }
