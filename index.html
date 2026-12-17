@@ -90,6 +90,7 @@
           </div>
         </div>
         <!-- Notices are edited in data/notices.json, not here. scripts/build.mjs renders the active ones into this list. -->
+        <p><a href="/gallery/">Browse community photo albums →</a></p>
         <div class="notices-list" data-notices-list><!-- notices:start --><!-- notices:end --></div>
         <div class="notices-empty" data-notices-empty role="status" hidden>
           <span aria-hidden="true">◇</span>
@@ -181,6 +182,7 @@
           <p class="eyebrow">Living in Mothomeng</p>
           <h2 id="living-title">A place to live, build and contribute.</h2>
           <p>Mothomeng welcomes people who wish to establish a home, invest, farm, trade or conduct lawful business. Everyone who comes to the village is expected to honour village laws, community values and leadership structures.</p>
+          <p>Tell us what you plan to do and where. Ask the office which permissions and documents you need before making commitments.</p>
           <a class="button button-light" href="#contact">Make an enquiry</a>
         </div>
         <div class="living-list" aria-label="Opportunities in Mothomeng"><span>Residence</span><span>Building</span><span>Farming</span><span>Trade</span><span>Investment</span><span>Lawful business</span></div>
@@ -198,6 +200,7 @@
           <p class="eyebrow">Your visit</p>
           <h3 id="visit-panel-title">A welcome starts with a conversation.</h3>
           <p>For a visit concerning residence, farming, business or traditional leadership, contact the village office to discuss your enquiry.</p>
+          <p>Include your preferred date and wait for confirmation before travelling.</p>
           <a class="text-link" href="#contact">Speak with the village office <span aria-hidden="true">→</span></a>
           <div class="visit-address"><span>Mothomeng Royal House</span><strong>Ga-Modjadji, Limpopo</strong><span>-23.640432, 30.377490</span></div>
           <a class="button button-dark" href="https://maps.app.goo.gl/37qjnxW5KotMJM6Q8" target="_blank" rel="noopener noreferrer">Get directions in Google Maps <span aria-hidden="true">↗</span></a>
@@ -221,7 +224,7 @@
           <p class="honeypot" hidden aria-hidden="true"><label>Do not fill this out: <input name="bot-field" tabindex="-1" autocomplete="off" /></label></p>
           <div class="field-row"><label for="name">Full name</label><input id="name" name="name" type="text" autocomplete="name" required /></div>
           <div class="field-row"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required /></div>
-          <div class="field-row field-wide"><label for="type">Enquiry type</label><select id="type" name="enquiry-type" required><option value="" selected disabled>Select one</option><option>Residence</option><option>Business or investment</option><option>Community matter</option><option>Heritage or culture</option><option>General enquiry</option></select></div>
+          <div class="field-row field-wide"><label for="type">Enquiry type</label><select id="type" name="enquiry-type" required><option value="" selected disabled>Select one</option><option>Residence</option><option>Building</option><option>Farming</option><option>Traditional leadership</option><option>Visiting</option><option>Photo removal</option><option>Business or investment</option><option>Community matter</option><option>Heritage or culture</option><option>General enquiry</option></select></div>
           <div class="field-row field-wide"><label for="message">Message</label><textarea id="message" name="message" rows="5" required></textarea></div>
           <button class="button button-light" type="submit">Send enquiry <span aria-hidden="true">→</span></button>
           <p class="form-note">Your details will be used only to respond to this enquiry. <a href="#privacy">Read the privacy notice.</a></p>
@@ -236,7 +239,7 @@
 
     <footer class="site-footer">
       <div class="footer-top"><a class="footer-brand" href="#home"><span>M</span><strong>Mothomeng Village</strong></a><p>Preserving Balobedu heritage, leadership, peace and prosperity in Ga-Modjadji, Limpopo.</p></div>
-      <div class="footer-grid"><div><small>Location</small><p>Ga-Modjadji<br />Limpopo, South Africa</p></div><div><small>Administration</small><p>Greater Tzaneen Local Municipality<br />Mopani District</p></div><div><small>Contact</small><a href="mailto:info@mothomeng.co.za">info@mothomeng.co.za</a><a class="footer-privacy" href="#privacy">Privacy notice</a></div><nav aria-label="Footer navigation"><small>Explore</small><a href="#notices">Community notices</a><a href="#heritage">Heritage</a><a href="#lineage">Mahasha lineage</a><a href="#leadership">Leadership</a><a href="#today">Community values</a><a href="#living">Living here</a></nav></div>
+      <div class="footer-grid"><div><small>Location</small><p>Ga-Modjadji<br />Limpopo, South Africa</p></div><div><small>Administration</small><p>Greater Tzaneen Local Municipality<br />Mopani District</p></div><div><small>Contact</small><a href="mailto:info@mothomeng.co.za">info@mothomeng.co.za</a><a class="footer-privacy" href="#privacy">Privacy notice</a></div><nav aria-label="Footer navigation"><small>Explore</small><a href="/gallery/">Gallery</a><a href="#notices">Community notices</a><a href="#heritage">Heritage</a><a href="#lineage">Mahasha lineage</a><a href="#leadership">Leadership</a><a href="#today">Community values</a><a href="#living">Living here</a></nav></div>
       <div class="footer-bottom"><span>© <span data-year>2026</span> Mothomeng Village</span><span>Official village information</span><a href="#home">Back to top ↑</a></div>
     </footer>
   </body>
