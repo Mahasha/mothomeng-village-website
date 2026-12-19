@@ -1,0 +1,12 @@
+body{margin:auto;width:min(92%,1080px);background:#faf7ee;color:#183c34;font:17px/1.6 system-ui}
+header{display:flex;justify-content:space-between;gap:1em;border-bottom:1px solid #c1caba;padding:24px 0;margin-bottom:6vh}
+a{color:inherit}small{letter-spacing:.18em;font-weight:bold;color:#884624}
+h1,h2{font:normal clamp(40px,7vw,86px)/1 Georgia;margin:.35em 0;overflow-wrap:anywhere}
+h2{font-size:34px}section,form{background:white;padding:clamp(14px,3vw,35px);border-top:4px solid #bd713c;margin:28px auto}
+button,input{font:inherit;max-width:100%;box-sizing:border-box;padding:10px;border:1px solid #175247;border-radius:6px;margin:5px 0}
+button{background:#16483d;color:white;cursor:pointer}button:disabled{opacity:.55}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(205px,100%),1fr));gap:16px;margin:20px 0}
+.grid button{display:block;width:100%}.grid button:first-child{padding:0;border:none;overflow:hidden}
+.grid img{width:100%;display:block;aspect-ratio:4/3;object-fit:cover}
+dialog{border:none;background:#faf7ee}dialog::backdrop{background:#10231fdd}dialog img{display:block;max-width:85vw;max-height:75vh}
+[role=status]{color:#893a20}

@@ -1,6 +1,6 @@
 # Mothomeng Village website
 
-A dependency-free, static website for Mothomeng Village in Ga-Modjadji, Limpopo. The design uses a restrained Balobedu-inspired palette and beadwork geometry without invented village or gallery photography.
+A Netlify-hosted website for Mothomeng Village in Ga-Modjadji, Limpopo. The design uses a restrained Balobedu-inspired palette and beadwork geometry without invented village or gallery photography.
 
 ## Local preview
 
@@ -18,7 +18,7 @@ npm run build
 
 `npm run check` re-runs the checks against the existing `dist/` without rebuilding, and `npm run preview` serves `dist/` without rebuilding.
 
-There are no packages to install. The build copies the static files into `dist/` and renders the community notices from `data/notices.json` into `dist/index.html`. `npm run dev` builds first, then serves `dist/`.
+Run npm ci for gallery dependencies. The build copies the static files into `dist/` and renders the community notices from `data/notices.json` into `dist/index.html`. `npm run dev` builds first, then serves `dist/`.
 
 ## Deploy to Netlify
 
@@ -108,3 +108,9 @@ Notices live in `data/notices.json`, not in `index.html`. To post one, add an en
 Each build includes only notices active on that day (Africa/Johannesburg). If the file is invalid, the build fails with a list of problems and the live site stays as it was. A daily rebuild, set up in `.github/workflows/daily-rebuild.yml`, removes expired notices from the published page. The browser also hides a notice once it expires, for pages that are already open.
 
 To preview a notice on a specific date: `BUILD_DATE=2026-11-05 npm run dev`.
+
+## Community albums
+
+Use a Git-connected Netlify deployment with Functions and Blobs. The static preview alone cannot serve albums. Set GALLERY_ADMIN_KEY to a private random password of at least 32 characters in Netlify environment variables for production Functions only and redeploy. Never put this key in Git. Rotate by replacing it and redeploying.
+
+Open /gallery/?admin and enter the key. Create a draft and choose multiple images. Confirm permissions before publishing. Withdraw to add more images. Removing a photo deletes it from storage. Public copies already saved by visitors cannot be recalled. Exit admin when done. Run node gallery.test.mjs to check access with in-memory storage.

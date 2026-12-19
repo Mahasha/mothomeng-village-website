@@ -20,6 +20,7 @@ const DEFAULT_LIFETIME_DAYS = 30;
 const PUBLISH = [
   'index.html', '404.html', 'thank-you.html',
   'robots.txt', 'sitemap.xml', 'site.webmanifest',
+  'gallery',
   'assets',
 ];
 
