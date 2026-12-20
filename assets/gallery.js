@@ -158,6 +158,11 @@ if(editing){
       arm()
       $('#setup').hidden=session.mfa
       await refresh()
+      const recent=await api({action:'activity'})
+      const failed=recent.filter(e=>e?.event==='Sign-in declined' && e.time>Date.now()-3600000)
+      const alert=$('#warning')
+      alert.hidden=failed.length<3
+      if(!alert.hidden) alert.textContent='Multiple unsuccessful sign-ins in the past hour. Review Recent activity. If you suspect unauthorised access, rotate your key and redeploy.'
     })
   }
   $('#setup').onclick=()=>run(async()=>{
