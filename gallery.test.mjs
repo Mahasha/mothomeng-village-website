@@ -21,3 +21,12 @@ assert.equal((await call(photo)).status,404)
 await post(photo+'&action=remove')
 assert.equal(m.size,1)
 console.log('Gallery checks passed')
+const login=(secret, input)=>handle(new Request('https://example.org/?admin=1',{
+  headers:input?{'X-Gallery-Key':encodeURIComponent(input),'X-Gallery-Encoding':'uri'}:{}
+}),store,secret)
+assert.equal((await login(undefined,key)).status,503)
+assert.equal((await login('short','short')).status,503)
+assert.equal((await login(key)).status,401)
+assert.equal((await login(key,key+'!')).status,401)
+assert.equal((await login(' '+key+'é% ',key+'é%')).status,200)
+console.log('Sign-in checks passed')

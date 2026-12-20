@@ -1,15 +1,30 @@
 import { getStore } from '@netlify/blobs'
 import { timingSafeEqual, randomUUID } from 'node:crypto'
 
-export default async request => handle(request, getStore({name:'village-gallery', consistency:'strong'}), process.env.GALLERY_ADMIN_KEY)
+export default async request => handle(request, getStore({name:'village-gallery', consistency:'strong'}), globalThis.Netlify?.env?.get('GALLERY_ADMIN_KEY') ?? process.env.GALLERY_ADMIN_KEY)
 
 export async function handle(request, store, key) {
   const headers = {'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}
   const reply = (data,status=200) => Response.json(data,{headers,status})
-  const token = Buffer.from(request.headers.get('X-Gallery-Key') || '')
-  const admin = key?.length >= 32 && token.length === Buffer.byteLength(key) && timingSafeEqual(token,Buffer.from(key))
-  if (!admin && (token.length || request.method !== 'GET')) return reply('Check the administrator key.',401)
   const params = new URL(request.url).searchParams
+  const supplied = request.headers.get('X-Gallery-Key')
+  const needsAdmin = params.has('admin') || supplied !== null || request.method !== 'GET'
+  let admin = false
+  if (needsAdmin) {
+    const secret = key?.trim()
+    if (!secret) return reply('Gallery sign-in is unavailable. Set GALLERY_ADMIN_KEY for production Functions and redeploy.',503)
+    if (secret.length < 32) return reply('The configured administrator key is too short. Set a new key of at least 32 characters in Netlify and redeploy.',503)
+    if (!supplied) return reply('Enter your administrator key.',401)
+    let input = supplied
+    if (request.headers.get('X-Gallery-Encoding') === 'uri') {
+      try { input = decodeURIComponent(input) }
+      catch { return reply('Paste the key again.',400) }
+    }
+    const token = Buffer.from(input.trim())
+    const expected = Buffer.from(secret)
+    admin = token.length === expected.length && timingSafeEqual(token,expected)
+    if (!admin) return reply('The key does not match the production value. Check your saved password or reset it in Netlify and redeploy.',401)
+  }
   const id = params.get('album')
   const photo = params.get('photo')
   const valid = value => /^[a-f0-9-]{36}$/.test(value)

@@ -3,7 +3,7 @@ const editing=new URLSearchParams(location.search).has('admin')
 let key=''
 const endpoint=params=>'/.netlify/functions/gallery?'+new URLSearchParams(params)
 async function api(params={},method='GET',body){
-  const response=await fetch(endpoint(params),{method,body,headers:key?{'X-Gallery-Key':key}:{}})
+  const response=await fetch(endpoint(editing?{...params,admin:1}:params),{method,body,cache:'no-store',headers:key?{'X-Gallery-Key':encodeURIComponent(key),'X-Gallery-Encoding':'uri'}:{}})
   if(!response.ok) throw Error(await response.json().catch(()=> 'Gallery unavailable. Try again later.'))
   return response.headers.get('content-type').includes('image')?response.blob():response.json()
 }
@@ -114,9 +114,12 @@ if(editing){
   $('#login').hidden=false
   $('#login').onsubmit=e=>{
     e.preventDefault()
-    key=$('#login input').value
+    key=$('#login input').value.trim()
     $('#login').reset()
-    run(refresh)
+    run(async()=>{
+      try { await refresh() }
+      catch(error){ key="" ; throw error }
+    })
   }
   window.onpagehide=()=>{key='';$('#albums').replaceChildren();$('dialog img').removeAttribute('src')}
 }else run(refresh)
