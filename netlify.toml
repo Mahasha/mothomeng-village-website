@@ -29,3 +29,7 @@
   for = "/sitemap.xml"
   [headers.values]
     Cache-Control = "public, max-age=86400"
+
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["sharp"]

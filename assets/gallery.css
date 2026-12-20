@@ -10,3 +10,8 @@ button{background:#16483d;color:white;cursor:pointer}button:disabled{opacity:.55
 .grid img{width:100%;display:block;aspect-ratio:4/3;object-fit:cover}
 dialog{border:none;background:#faf7ee}dialog::backdrop{background:#10231fdd}dialog img{display:block;max-width:85vw;max-height:75vh}
 [role=status]{color:#893a20}
+#security code,#security li{overflow-wrap:anywhere}
+#security button{margin-right:.6em}
+#invite input{width:100%}
+#login label{display:block}
+#security button:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #b95d27;outline-offset:3px}

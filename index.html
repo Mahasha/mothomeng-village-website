@@ -222,10 +222,10 @@
           <input type="hidden" name="form-name" value="village-enquiry" />
           <input type="hidden" name="subject" value="New Mothomeng Village website enquiry" />
           <p class="honeypot" hidden aria-hidden="true"><label>Do not fill this out: <input name="bot-field" tabindex="-1" autocomplete="off" /></label></p>
-          <div class="field-row"><label for="name">Full name</label><input id="name" name="name" type="text" autocomplete="name" required /></div>
-          <div class="field-row"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required /></div>
+          <div class="field-row"><label for="name">Full name</label><input id="name" name="name" maxlength="100" type="text" autocomplete="name" required /></div>
+          <div class="field-row"><label for="email">Email address</label><input id="email" name="email" maxlength="254" type="email" autocomplete="email" required /></div>
           <div class="field-row field-wide"><label for="type">Enquiry type</label><select id="type" name="enquiry-type" required><option value="" selected disabled>Select one</option><option>Residence</option><option>Building</option><option>Farming</option><option>Traditional leadership</option><option>Visiting</option><option>Photo removal</option><option>Business or investment</option><option>Community matter</option><option>Heritage or culture</option><option>General enquiry</option></select></div>
-          <div class="field-row field-wide"><label for="message">Message</label><textarea id="message" name="message" rows="5" required></textarea></div>
+          <div class="field-row field-wide"><label for="message">Message</label><textarea id="message" name="message" maxlength="3000" rows="5" required></textarea></div>
           <button class="button button-light" type="submit">Send enquiry <span aria-hidden="true">→</span></button>
           <p class="form-note">Your details will be used only to respond to this enquiry. <a href="#privacy">Read the privacy notice.</a></p>
         </form>

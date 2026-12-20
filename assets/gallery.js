@@ -1,9 +1,38 @@
 const $=selector=>document.querySelector(selector)
 const editing=new URLSearchParams(location.search).has('admin')
-let key=''
+let key='', timer
+const [shared,invite]=location.hash.slice(1).split('.')
+if(invite) history.replaceState(null,'',location.pathname+location.search)
+function clearSession(){
+  clearTimeout(timer)
+  key=''
+  $('#security').hidden=$('#create').hidden=true
+  $('#login').hidden=!editing
+  $('#albums').replaceChildren()
+  $('dialog').close()
+  $('dialog img').removeAttribute('src')
+  $('#seed').textContent=$('#invite input').value=''
+  $('#security ol').replaceChildren()
+  $('#invite').hidden=$('#verify').hidden=true
+  $('#verify').reset()
+}
+async function logout(){
+  const pending=key && api({action:'logout'},'POST')
+  clearSession()
+  if(pending) await pending.catch(()=>{})
+}
+function arm(){
+  clearTimeout(timer)
+  timer=setTimeout(()=>{logout();location.replace('/gallery/?admin')},900000)
+}
 const endpoint=params=>'/.netlify/functions/gallery?'+new URLSearchParams(params)
 async function api(params={},method='GET',body){
-  const response=await fetch(endpoint(editing?{...params,admin:1}:params),{method,body,cache:'no-store',headers:key?{'X-Gallery-Key':encodeURIComponent(key),'X-Gallery-Encoding':'uri'}:{}})
+  const headers={}
+  if(key) headers['X-Gallery-Session']=key
+  if(invite && !editing) headers['X-Album-Invite']=invite
+  const response=await fetch(endpoint(editing?{...params,admin:1}:params),{method,body,cache:'no-store',headers,keepalive:params.action==='logout'})
+  if(response.status===401 && key) clearSession()
+  if(key && response.ok) arm()
   if(!response.ok) throw Error(await response.json().catch(()=> 'Gallery unavailable. Try again later.'))
   return response.headers.get('content-type').includes('image')?response.blob():response.json()
 }
@@ -33,7 +62,9 @@ async function jpeg(file){
   return new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.84))
 }
 async function refresh(){
-  const albums=await api()
+  const albums=await api(!editing && invite?{album:shared}:{})
+  if(editing && !key) return
+  $('#security').hidden=!key
   $('#login').hidden=true
   $('#create').hidden=!key
   $('#albums').replaceChildren()
@@ -41,12 +72,15 @@ async function refresh(){
   for(const album of albums){
     const section=add($('#albums'),'section','')
     const update=async(action,extra={})=>{
-      await api({album:album.id,action,...extra},'POST')
+      const result=await api({album:album.id,action,...extra},'POST')
+      $('#invite').hidden=action!=='restrict'
+      $('#invite input').value=action==='restrict'?location.origin+'/gallery/#'+album.id+'.'+result:''
+      if(action==='restrict') $('#invite').scrollIntoView()
       await refresh()
     }
-    add(section,'small',(album.published?'PUBLIC':'PRIVATE DRAFT')+' · '+album.photos.length+' PHOTOS')
+    add(section,'small',(album.published?'PUBLIC':album.expires?(album.expires>Date.now()?'RESTRICTED UNTIL '+new Date(album.expires).toLocaleDateString():'LINK EXPIRED'):'PRIVATE DRAFT')+' · '+album.photos.length+' PHOTOS')
     add(section,'h2',album.title)
-    if(key && !album.published){
+    if(key && !album.published && !album.expires){
       add(section,'p','Choose photos to upload privately. Avoid names and identifying details in the title.')
       const files=add(section,'input','')
       files.type='file'
@@ -78,24 +112,26 @@ async function refresh(){
       const img=add(open,'img','')
       img.alt=album.title+' · Photo '+(i+1)
       img.loading='lazy'
-      if(key){
+      if(key || invite){
         const reader=new FileReader()
         reader.onload=()=>img.src=reader.result
         reader.readAsDataURL(await api(params))
-        add(cell,'button','Remove photo',()=>confirm('Permanently remove this photo?') && update('remove',{photo}))
+        if(key) add(cell,'button','Remove photo',()=>confirm('Remove this photo? recovery copies expire after scheduled cleanup.') && update('remove',{photo}))
       }else img.src=endpoint(params)
     }
     if(!key) continue
-    if(album.published) add(section,'button','Withdraw to private draft',()=>update('withdraw'))
+    if(album.published || album.expires) add(section,'button','Withdraw to private draft',()=>update('withdraw'))
     else if(album.photos.length){
       const label=add(section,'label','')
       const consent=add(label,'input','')
       consent.type='checkbox'
-      label.append(' I have permission to publish every photo online, including parent or guardian consent for each child. Anyone can save public photos.')
+      label.append(' I have permission for the sharing option I choose, including parent or guardian consent for every child. Links can be forwarded and photos can be saved.')
       add(section,'br','')
-      const publish=add(section,'button','Publish album',()=>update('publish',{permission:'confirmed',version:album.version}))
+      const share=add(section,'button','Create 7-day link',()=>update('restrict',{permission:'confirmed',version:album.version}))
+      share.disabled=true
+      const publish=add(section,'button','Publish publicly',()=>confirm('Make this album visible to everyone on the internet?') && update('publish',{permission:'confirmed',version:album.version}))
       publish.disabled=true
-      consent.onchange=()=>publish.disabled=!consent.checked
+      consent.onchange=()=>share.disabled=publish.disabled=!consent.checked
     }
   }
 }
@@ -103,7 +139,7 @@ $('dialog button').onclick=()=>$('dialog').close()
 $('#create').onsubmit=e=>{
   e.preventDefault()
   run(async()=>{
-    await api({title:$('#create input').value},'POST')
+    await api({},'POST',JSON.stringify({title:$('#create input').value}))
     $('#create').reset()
     await refresh()
   })
@@ -114,12 +150,39 @@ if(editing){
   $('#login').hidden=false
   $('#login').onsubmit=e=>{
     e.preventDefault()
-    key=$('#login input').value.trim()
+    const body=JSON.stringify({name:$('#account').value,key:$('#login input[type=password]').value,code:$('#otp').value})
     $('#login').reset()
     run(async()=>{
-      try { await refresh() }
-      catch(error){ key="" ; throw error }
+      const session=await api({action:'login'},'POST',body)
+      key=session.token
+      arm()
+      $('#setup').hidden=session.mfa
+      await refresh()
     })
   }
-  window.onpagehide=()=>{key='';$('#albums').replaceChildren();$('dialog img').removeAttribute('src')}
+  $('#setup').onclick=()=>run(async()=>{
+    $('#seed').textContent=await api({action:'setup'},'POST')
+    $('#verify').hidden=false
+    $('#setup').hidden=true
+  })
+  $('#verify').onsubmit=e=>{
+    e.preventDefault()
+    run(async()=>{
+      await api({action:'enable'},'POST',JSON.stringify({code:$('#verify input').value}))
+      clearSession()
+      alert('Authenticator enabled. Sign in with your key and a fresh code.')
+    })
+  }
+  $('#activity').onclick=()=>run(async()=>{
+    const list=$('#security ol')
+    list.replaceChildren()
+    for(const event of await api({action:'activity'})){
+      if(event) add(list,'li',new Date(event.time).toLocaleString()+' · '+event.actor+' · '+event.event)
+    }
+  })
+  $('#invite button').onclick=()=>run(async()=>{
+    await navigator.clipboard.writeText($('#invite input').value)
+    $('#invite input').select()
+  })
+  window.onpagehide=logout
 }else run(refresh)
